@@ -183,6 +183,7 @@ def resolvePxcTarballs(String value, Map hosts, String source) {
     // version on testing must be a TESTING tarball.
     def sources = source != 'testing' ? ['release'] : (alias ? ['testing', 'release'] : ['testing'])
     echo "${value} (${source}): checking ${candidates}"
+    def skipped = []
     for (version in candidates) {
         def urls = [:]
         def missing = []
@@ -206,13 +207,14 @@ def resolvePxcTarballs(String value, Map hosts, String source) {
             }
         }
         if (!missing) {
-            if (version != candidates[0]) {
-                echo "${value}: newer ${candidates.takeWhile { it != version }} not available as tarball(s), using ${version}"
+            if (skipped) {
+                echo "${value}: newer ${skipped} not available as tarball(s), using ${version}"
             }
             urls.each { family, url -> echo "${family}: ${url}" }
             return [version: version, urls: urls]
         }
         echo "${version}: no tarball for ${missing}"
+        skipped << version
     }
     error "No PXC tarball available for ${value} (${source}) on ${hosts.keySet()}; checked ${candidates}. " +
           (alias ? 'Set a specific PXC_VERSION or PXC_TARBALL_URL_*.' : 'Check the version, or set PXC_TARBALL_URL_*.')
